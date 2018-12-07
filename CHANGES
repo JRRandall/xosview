@@ -1,3 +1,8 @@
+Changes since xosview-2.3.0
+  - Fix warning when Xpm is not found/used.
+
+  - Fix formatting of linux battery meter time remaining.
+
 Changes since xosview-2.2.3
   - Use some C++14 features to cleanup code.  Xosview now requires
     a c++14 compiler (all supported platforms now have one).
