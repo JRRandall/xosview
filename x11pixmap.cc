@@ -112,8 +112,6 @@ bool X11Pixmap::load(const std::string &fileName, bool logfail) {
     _height = pixmap_att.height;
     _g = std::make_unique<X11Graphics>(_dsp, _vis, _pmap, false, _cmap, 0);
     return true;
-else
-    return false;
 #else
     (void)fileName;
     (void)logfail;
