@@ -283,9 +283,9 @@ std::string BtryMeter::timeStr(float hours) const {
 
     std::ostringstream mins;
     mins << std::setfill('0') << std::setw(2)
-         << static_cast<unsigned int>(fracHours * 60);
+         << static_cast<unsigned>(fracHours * 60);
 
-    return std::to_string(intHours) + ":" + mins.str();
+    return std::to_string(static_cast<unsigned>(intHours)) + ":" + mins.str();
 }
 
 
