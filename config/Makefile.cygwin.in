@@ -34,8 +34,7 @@ DEPFILES := $(OBJS:%=.%.d)
 all : libmeter.a
 
 libmeter.a : $(OBJS)
-	ar cvr libmeter.a $(OBJS)
-	@RANLIB@ $@
+	$(AR) $(ARFLAGS) libmeter.a $(OBJS)
 
 clean :
 	rm -f $(OBJS) $(DEPFILES) libmeter.a *~

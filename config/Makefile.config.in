@@ -19,7 +19,7 @@ TOP = @abs_top_srcdir@
 # The compiler
 #---------------
 CXX = @CXX@
-
+AR = ar
 
 #---------------
 # Flags
@@ -29,6 +29,7 @@ CPPFLAGS = @CPPFLAGS@ -I$(TOP) -I$(TOP)/cmeter -I$(TOP)/@host_dir@
 CXXFLAGS = @CXXFLAGS@
 LDFLAGS  = -L$(TOP)/cmeter -L$(TOP)/@host_dir@ @LDFLAGS@
 LIBS     = -lmeter -lcmeter @LIBS@
+ARFLAGS = cvrs
 
 
 #-----------------------------------------------------------------
