@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2006, 2008, 2015, 2018
+//  Copyright (c) 1994, 1995, 2006, 2008, 2015, 2018, 2020
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -13,7 +13,7 @@
 
 #include <unistd.h> // getenv()
 
-extern char *defaultXResourceString;  // from defaultstring.cc
+extern const char *defaultXResourceString;  // from defaultstring.cc
 
 
 
