@@ -1,6 +1,6 @@
 //
 //  NetBSD port:
-//  Copyright (c) 1995, 1996, 1997-2002, 2015, 2016, 2018
+//  Copyright (c) 1995, 1996, 1997-2002, 2015, 2016, 2018, 2021
 //  by Brian Grayson (bgrayson@netbsd.org)
 //
 //  This file was written by Brian Grayson for the NetBSD and xosview
@@ -31,6 +31,9 @@
 
 #if defined(XOSVIEW_FREEBSD) || defined(XOSVIEW_DFBSD)
 #include <dev/acpica/acpiio.h>
+#endif
+
+#if defined(XOSVIEW_FREEBSD)
 #include <machine/apm_bios.h>
 #endif
 
@@ -454,6 +457,7 @@ bool BSDHasBattery(void) {
 #else // XOSVIEW_FREEBSD || XOSVIEW_DFBSD
     int fd;
     if ((fd = open(ACPIDEV, O_RDONLY)) == -1) {
+#if defined(XOSVIEW_FREEBSD)
         // No ACPI -> try APM
         if ((fd = open(APMDEV, O_RDONLY)) == -1)
             return false;
@@ -466,6 +470,9 @@ bool BSDHasBattery(void) {
         if (aip.ai_batt_stat == 0xff || aip.ai_batt_life == 0xff)
             return false;
         return true;
+#else
+        return false;
+#endif
     }
 
     union acpi_battery_ioctl_arg battio;
@@ -651,6 +658,7 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
     // Adapted from acpiconf and APM.
     int fd;
     if ((fd = open(ACPIDEV, O_RDONLY)) == -1) {
+#if defined(XOSVIEW_FREEBSD)
         // No ACPI -> try APM.
         if ((fd = open(APMDEV, O_RDONLY)) == -1)
             logFatal << "could not open " << ACPIDEV << " or " << APMDEV
@@ -675,6 +683,10 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
             state |= XOSVIEW_BATT_CHARGING;
         else
             state = XOSVIEW_BATT_NONE;
+#else
+        remaining = 0;
+        state = XOSVIEW_BATT_NONE;
+#endif
     }
     else { // ACPI
         union acpi_battery_ioctl_arg battio;
