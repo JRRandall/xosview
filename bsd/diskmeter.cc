@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1995, 1996, 1997-2002, 2015, 2016, 2018
+//  Copyright (c) 1995, 1996, 1997-2002, 2015, 2016, 2018, 2021
 //  by Brian Grayson (bgrayson@netbsd.org)
 //
 //  This file was written by Brian Grayson for the NetBSD and xosview
@@ -10,13 +10,10 @@
 //    should have received.  If not, contact one of the xosview
 //    authors for a copy.
 //
-
 #include "diskmeter.h"
 #include "sctl.h"
 
-#if defined(XOSVIEW_FREEBSD)
-#include <devstat.h>
-#elif defined(XOSVIEW_DFBSD)
+#if defined(XOSVIEW_FREEBSD) || defined(XOSVIEW_DFBSD)
 #include <sys/devicestat.h>
 #elif defined(XOSVIEW_NETBSD)
 #include <sys/iostat.h>
