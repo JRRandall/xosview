@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2015, 2016, 2018
+//  Copyright (c) 1994, 1995, 2015, 2016, 2018, 2021
 //  by Mike Romberg ( romberg@fsl.noaa.gov )
 //
 //  NetBSD port:
@@ -20,7 +20,7 @@
 
 #include <unistd.h>
 
-#if defined(XOSVIEW_DFBSD) || defined(XOSVIEW_FREEBSD)
+#if defined(HAVE_VMMETER)
 #include <sys/vmmeter.h>
 #endif
 
@@ -76,19 +76,20 @@ void PageMeter::getPageStats(std::vector<uint64_t> &pageinfo) const {
 #if defined(XOSVIEW_FREEBSD)
 void PageMeter::getPageStats(std::vector<uint64_t> &pageinfo) const {
 
-    struct vmmeter vm;
+    static SysCtl pgin_sc("vm.stats.vm.v_swappgsin");
+    static SysCtl pgout_sc("vm.stats.vm.v_swappgsout");
 
-    // GET_VM_STAT defined in sctl.h.
-    GET_VM_STAT(vm, v_vnodepgsin);
-    GET_VM_STAT(vm, v_vnodepgsout);
-    GET_VM_STAT(vm, v_swappgsin);
-    GET_VM_STAT(vm, v_swappgsout);
+    uint64_t pgin = 0;
+    if (!pgin_sc.get(pgin))
+        logFatal << pgin_sc.strerror();
+
+    uint64_t pgout = 0;
+    if (!pgout_sc.get(pgout))
+        logFatal << pgout_sc.strerror();
 
     pageinfo.resize(2);
-    pageinfo[0] = static_cast<uint64_t>(vm.v_vnodepgsin)
-        + static_cast<uint64_t>(vm.v_swappgsin);
-    pageinfo[1] = static_cast<uint64_t>(vm.v_vnodepgsout)
-        + static_cast<uint64_t>(vm.v_swappgsout);
+    pageinfo[0] = pgin;
+    pageinfo[1] = pgout;
 }
 #endif
 

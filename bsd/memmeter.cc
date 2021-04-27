@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2015, 2016, 2018
+//  Copyright (c) 1994, 1995, 2015, 2016, 2018, 2021
 //  by Mike Romberg ( romberg@fsl.noaa.gov )
 //
 //  NetBSD port:
@@ -23,7 +23,9 @@
 #if defined(HAVE_UVM)
 #include <sys/device.h>
 #include <uvm/uvm_extern.h>
-#else
+#endif
+
+#if defined(HAVE_VMMETER)
 #include <sys/vmmeter.h>
 #endif
 
@@ -107,22 +109,65 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
 #if defined(XOSVIEW_FREEBSD)
 void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
 
-    struct vmmeter vm;
+    static SysCtl psize_sc("hw.pagesize");
+    static SysCtl physmem_sc("hw.realmem");
+    static SysCtl wired_sc("vm.stats.vm.v_wire_count");
+    static SysCtl active_sc("vm.stats.vm.v_active_count");
+    static SysCtl inactive_sc("vm.stats.vm.v_inactive_count");
+    static SysCtl buff_sc("vfs.bufspace");
+    static SysCtl laundry_sc("vm.stats.vm.v_laundry_count");
 
-    // GET_VM_STAT defined in sctl.h.
-    GET_VM_STAT(vm, v_active_count);
-    GET_VM_STAT(vm, v_inactive_count);
-    GET_VM_STAT(vm, v_wire_count);
-    GET_VM_STAT(vm, v_cache_count);
-    GET_VM_STAT(vm, v_free_count);
-    GET_VM_STAT(vm, v_page_size);
+    int psize = 0;
+    if (!psize_sc.get(psize))
+        logFatal << psize_sc.strerror();
+
+    uint64_t physmem = 0;
+    if (!physmem_sc.get(physmem))
+        logFatal << physmem_sc.strerror();
+
+    int active = 0;
+    if (!active_sc.get(active))
+        logFatal << active_sc.strerror();
+
+    int inactive = 0;
+    if (!inactive_sc.get(inactive))
+        logFatal << inactive_sc.strerror();
+
+    int wired = 0;
+    if (!wired_sc.get(wired))
+        logFatal << wired_sc.strerror();
+
+    long buff = 0;
+    if (!buff_sc.get(buff))
+        logFatal << buff_sc.strerror();
+
+    int laundry = 0;
+    if (!laundry_sc.get(laundry))
+        logFatal << laundry_sc.strerror();
+
+    const int subtotal = active + inactive + wired + laundry + buff / psize;
+    const uint64_t free = physmem - subtotal * psize;
+
+    auto mb = [](uint64_t val) { return val / (1024 * 1000); };
+    const uint64_t total = (active + inactive + wired) * psize + buff + free;
+
+    logDebug << "== memory stats --\n"
+             << "physmem: " << mb(physmem) << '\n'
+             << "active : " << mb(active * psize) << '\n'
+             << "iactive: " << mb(inactive * psize) << '\n'
+             << "wired  : " << mb(wired * psize) << '\n'
+             << "laundry: " << mb(laundry * psize) << '\n'
+             << "buff   : " << mb(buff) << '\n'
+             << "free   : " << mb(free) << '\n'
+             << "total  : " << mb(total)
+             << std::endl;
 
     meminfo.resize(5);
-    meminfo[0] = static_cast<uint64_t>(vm.v_active_count) * vm.v_page_size;
-    meminfo[1] = static_cast<uint64_t>(vm.v_inactive_count) * vm.v_page_size;
-    meminfo[2] = static_cast<uint64_t>(vm.v_wire_count) * vm.v_page_size;
-    meminfo[3] = static_cast<uint64_t>(vm.v_cache_count) * vm.v_page_size;
-    meminfo[4] = static_cast<uint64_t>(vm.v_free_count) * vm.v_page_size;
+    meminfo[0] = active * psize;
+    meminfo[1] = inactive * psize;
+    meminfo[2] = wired * psize;
+    meminfo[3] = buff;
+    meminfo[4] = free;
 }
 #endif
 
