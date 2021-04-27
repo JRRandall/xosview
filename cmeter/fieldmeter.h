@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2006, 2015, 2016, 2018
+//  Copyright (c) 1994, 1995, 2006, 2015, 2016, 2018, 2021
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -35,7 +35,7 @@ protected:
     void setfieldcolor(size_t field, unsigned long color);
     unsigned long fieldcolor(size_t field) const { return _colors[field]; }
 
-    void setUsed (float val, float total);
+    void setUsed(float val, float total);
 
     void timerStart(void) { _timer.start(); }
     void timerStop(void) { _timer.stop(); }
