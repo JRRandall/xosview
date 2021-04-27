@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2016, 2017, 2018
+//  Copyright (c) 2016, 2017, 2018, 2021
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -27,6 +27,8 @@ public:
 #endif
 
     const std::string &id(void) const { return _id; }
+    std::string strerror(void) const
+        { return "sysctl(" + id() + ") failed."; }
 
     bool get(void *dst, size_t dsize) const;
     bool getsize(size_t &size) const;
@@ -53,16 +55,5 @@ private:
     void init(void);
 #endif
 };
-
-
-#if defined(XOSVIEW_FREEBSD)
-// For whatever reason the idea of one sysctl to return the
-// whole vmmeter struct was not appealing.  So...
-#define GET_VM_STAT(vmmeter, name)                                            \
-    static SysCtl stats_vm_ ## name ## _sc("vm.stats.vm." #name);             \
-    if (!stats_vm_ ## name ## _sc.get(vmmeter.name))                          \
-        logFatal << "sysctl(" << stats_vm_ ## name ## _sc.id() << ") failed." \
-                 << std::endl
-#endif
 
 #endif
