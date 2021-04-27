@@ -7,6 +7,9 @@ AC_DEFUN([XO_BSD_KERNLIBS],[
     AC_CHECK_HEADER(uvm/uvm_extern.h,[
         AC_DEFINE(HAVE_UVM,[1],[Have UVM headers])])
 
+    AC_CHECK_HEADER(sys/vmmeter.h,[
+        AC_DEFINE(HAVE_VMMETER,[1],[Have vmmeter header])])
+
     AC_CHECK_HEADER(sys/swap.h,[
         AC_CHECK_FUNC(swapctl,[
         AC_DEFINE(HAVE_SWAPCTL,[1],[Have swapctl])])])
