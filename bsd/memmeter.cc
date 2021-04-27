@@ -33,20 +33,20 @@
 
 #if defined(HAVE_UVM)
 static const char * const LEGEND = "ACT/INACT/WRD/FREE";
-static size_t NFIELDS = 4;
+static const size_t NFIELDS = 4;
 #elif defined(XOSVIEW_FREEBSD)
 static const char * const LEGEND = "WRD/ACT/INACT/LND/BUF/FREE";
-static size_t NFIELDS = 6;
+static const size_t NFIELDS = 6;
 #else
 static const char * const LEGEND = "ACT/INACT/WRD/CA/FREE";
-static size_t NFIELDS = 5;
+static const size_t NFIELDS = 5;
 #endif
 
 
 
 MemMeter::MemMeter(void)
     : FieldMeterGraph(NFIELDS, "MEM", LEGEND),
-      _meminfo(NFIELDS, 0) {
+      _meminfo(numfields(), 0) {
 }
 
 
@@ -106,7 +106,7 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
     if (!vmstats_sc.get(vms))
         logFatal << "sysctl(" << vmstats_sc.id() << ") failed." << std::endl;
 
-    meminfo.resize(5);
+    meminfo.resize(numfields());
     meminfo[0] = static_cast<uint64_t>(vms.v_active_count) * vms.v_page_size;
     meminfo[1] = static_cast<uint64_t>(vms.v_inactive_count) * vms.v_page_size;
     meminfo[2] = static_cast<uint64_t>(vms.v_wire_count) * vms.v_page_size;
@@ -160,7 +160,7 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
              << "total  : " << mb(total)
              << std::endl;
 
-    meminfo.resize(NFIELDS);
+    meminfo.resize(numfields());
     meminfo[0] = wired * psize;
     meminfo[1] = active * psize;
     meminfo[2] = inactive * psize;
@@ -179,7 +179,7 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
     if (!uvmexp2_sc.get(uvm))
         logFatal << "sysctl(" << uvmexp2_sc.id() << ") failed." << std::endl;
 
-    meminfo.resize(5);
+    meminfo.resize(numfields());
     // UVM excludes kernel memory -> assume it is active mem
     meminfo[0] = static_cast<uint64_t>(uvm.npages - uvm.inactive - uvm.wired
       - uvm.free) * uvm.pagesize;
@@ -203,7 +203,7 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
     if (!uvmexp_sc.get(uvm))
         logFatal << "sysctl(" << uvmexp_sc.id() << ") failed." << std::endl;
 
-    meminfo.resize(5);
+    meminfo.resize(numfields());
     // UVM excludes kernel memory -> assume it is active mem
     meminfo[0] = static_cast<uint64_t>(uvm.npages - uvm.inactive - uvm.wired
       - uvm.free) * uvm.pagesize;
