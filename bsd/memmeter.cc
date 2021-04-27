@@ -34,6 +34,9 @@
 #if defined(HAVE_UVM)
 static const char * const LEGEND = "ACT/INACT/WRD/FREE";
 static size_t NFIELDS = 4;
+#elif defined(XOSVIEW_FREEBSD)
+static const char * const LEGEND = "WRD/ACT/INACT/LND/BUF/FREE";
+static size_t NFIELDS = 6;
 #else
 static const char * const LEGEND = "ACT/INACT/WRD/CA/FREE";
 static size_t NFIELDS = 5;
@@ -43,7 +46,7 @@ static size_t NFIELDS = 5;
 
 MemMeter::MemMeter(void)
     : FieldMeterGraph(NFIELDS, "MEM", LEGEND),
-      _meminfo(5, 0) {
+      _meminfo(NFIELDS, 0) {
 }
 
 
@@ -56,6 +59,13 @@ void MemMeter::checkResources(const ResDB &rdb) {
     setfieldcolor(2, rdb.getColor("memWiredColor"));
 #if defined(HAVE_UVM)
     setfieldcolor(3, rdb.getColor("memFreeColor"));
+#elif defined(XOSVIEW_FREEBSD)
+    setfieldcolor(0, rdb.getColor("memWiredColor"));
+    setfieldcolor(1, rdb.getColor("memActiveColor"));
+    setfieldcolor(2, rdb.getColor("memInactiveColor"));
+    setfieldcolor(3, rdb.getColor("memOtherColor"));
+    setfieldcolor(4, rdb.getColor("memCacheColor"));
+    setfieldcolor(5, rdb.getColor("memFreeColor"));
 #else
     setfieldcolor(3, rdb.getColor("memCacheColor"));
     setfieldcolor(4, rdb.getColor("memFreeColor"));
@@ -117,33 +127,21 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
     static SysCtl buff_sc("vfs.bufspace");
     static SysCtl laundry_sc("vm.stats.vm.v_laundry_count");
 
-    int psize = 0;
-    if (!psize_sc.get(psize))
-        logFatal << psize_sc.strerror();
-
+    int psize = 0, active = 0, inactive = 0, wired = 0, laundry = 0;
     uint64_t physmem = 0;
-    if (!physmem_sc.get(physmem))
-        logFatal << physmem_sc.strerror();
-
-    int active = 0;
-    if (!active_sc.get(active))
-        logFatal << active_sc.strerror();
-
-    int inactive = 0;
-    if (!inactive_sc.get(inactive))
-        logFatal << inactive_sc.strerror();
-
-    int wired = 0;
-    if (!wired_sc.get(wired))
-        logFatal << wired_sc.strerror();
-
     long buff = 0;
-    if (!buff_sc.get(buff))
-        logFatal << buff_sc.strerror();
-
-    int laundry = 0;
-    if (!laundry_sc.get(laundry))
-        logFatal << laundry_sc.strerror();
+    try {
+        psize = psize_sc.get<int>();
+        physmem = physmem_sc.get<uint64_t>();
+        active = active_sc.get<int>();
+        inactive = inactive_sc.get<int>();
+        wired = wired_sc.get<int>();
+        buff = buff_sc.get<long>();
+        laundry = laundry_sc.get<int>();
+    }
+    catch (std::system_error &e) {
+        logFatal << e.what() << std::endl;
+    }
 
     const int subtotal = active + inactive + wired + laundry + buff / psize;
     const uint64_t free = physmem - subtotal * psize;
@@ -162,12 +160,13 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
              << "total  : " << mb(total)
              << std::endl;
 
-    meminfo.resize(5);
-    meminfo[0] = active * psize;
-    meminfo[1] = inactive * psize;
-    meminfo[2] = wired * psize;
-    meminfo[3] = buff;
-    meminfo[4] = free;
+    meminfo.resize(NFIELDS);
+    meminfo[0] = wired * psize;
+    meminfo[1] = active * psize;
+    meminfo[2] = inactive * psize;
+    meminfo[3] = laundry * psize;
+    meminfo[4] = buff;
+    meminfo[5] = free;
 }
 #endif
 

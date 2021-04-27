@@ -9,6 +9,7 @@
 
 #include <string>
 #include <vector>
+#include <system_error>
 
 // included here so clients don't have to.
 #include <sys/types.h>
@@ -27,8 +28,8 @@ public:
 #endif
 
     const std::string &id(void) const { return _id; }
-    std::string strerror(void) const
-        { return "sysctl(" + id() + ") failed."; }
+    std::string callid(void) const
+        { return "sysctl(\"" + id() + "\")"; }
 
     bool get(void *dst, size_t dsize) const;
     bool getsize(size_t &size) const;
@@ -43,6 +44,14 @@ public:
     bool get(std::vector<X> &v) const {
         size_t size = v.size() * sizeof(X);
         return get(v.data(), size);
+    }
+
+    template <class X>
+    X get(void) const {
+        X rval;
+        if (!get(rval))
+            throw std::system_error(errno, std::generic_category(), callid());
+        return rval;
     }
 
     std::vector<int> &mib(void) { return _mib; }

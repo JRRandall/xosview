@@ -79,13 +79,14 @@ void PageMeter::getPageStats(std::vector<uint64_t> &pageinfo) const {
     static SysCtl pgin_sc("vm.stats.vm.v_swappgsin");
     static SysCtl pgout_sc("vm.stats.vm.v_swappgsout");
 
-    uint64_t pgin = 0;
-    if (!pgin_sc.get(pgin))
-        logFatal << pgin_sc.strerror();
-
-    uint64_t pgout = 0;
-    if (!pgout_sc.get(pgout))
-        logFatal << pgout_sc.strerror();
+    uint64_t pgin = 0, pgout = 0;
+    try {
+        pgin = pgin_sc.get<uint64_t>();
+        pgout = pgout_sc.get<uint64_t>();
+    }
+    catch (std::system_error &e) {
+        logFatal << e.what() << std::endl;
+    }
 
     pageinfo.resize(2);
     pageinfo[0] = pgin;
