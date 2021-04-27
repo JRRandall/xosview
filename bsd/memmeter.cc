@@ -30,15 +30,11 @@
 #endif
 
 
-
-#if defined(HAVE_UVM)
-static const char * const LEGEND = "ACT/INACT/WRD/FREE";
-static const size_t NFIELDS = 4;
-#elif defined(XOSVIEW_FREEBSD)
+#if defined(XOSVIEW_FREEBSD)
 static const char * const LEGEND = "WRD/ACT/INACT/LND/BUF/FREE";
 static const size_t NFIELDS = 6;
 #else
-static const char * const LEGEND = "ACT/INACT/WRD/CA/FREE";
+static const char * const LEGEND = "WRD/ACT/INACT/CA/FREE";
 static const size_t NFIELDS = 5;
 #endif
 
@@ -54,12 +50,7 @@ void MemMeter::checkResources(const ResDB &rdb) {
 
     FieldMeterGraph::checkResources(rdb);
 
-    setfieldcolor(0, rdb.getColor("memActiveColor"));
-    setfieldcolor(1, rdb.getColor("memInactiveColor"));
-    setfieldcolor(2, rdb.getColor("memWiredColor"));
-#if defined(HAVE_UVM)
-    setfieldcolor(3, rdb.getColor("memFreeColor"));
-#elif defined(XOSVIEW_FREEBSD)
+#if defined(XOSVIEW_FREEBSD)
     setfieldcolor(0, rdb.getColor("memWiredColor"));
     setfieldcolor(1, rdb.getColor("memActiveColor"));
     setfieldcolor(2, rdb.getColor("memInactiveColor"));
@@ -67,6 +58,9 @@ void MemMeter::checkResources(const ResDB &rdb) {
     setfieldcolor(4, rdb.getColor("memCacheColor"));
     setfieldcolor(5, rdb.getColor("memFreeColor"));
 #else
+    setfieldcolor(0, rdb.getColor("memWiredColor"));
+    setfieldcolor(1, rdb.getColor("memActiveColor"));
+    setfieldcolor(2, rdb.getColor("memInactiveColor"));
     setfieldcolor(3, rdb.getColor("memCacheColor"));
     setfieldcolor(4, rdb.getColor("memFreeColor"));
 #endif
@@ -80,20 +74,13 @@ void MemMeter::checkevent(void) {
 
 void MemMeter::getmeminfo(void) {
     getMemStats(_meminfo);
-    _fields[0] = static_cast<double>(_meminfo[0]);
-    _fields[1] = static_cast<double>(_meminfo[1]);
-    _fields[2] = static_cast<double>(_meminfo[2]);
-#if defined(HAVE_UVM)
-    _fields[3] = static_cast<double>(_meminfo[4]);
-#else
-    _fields[3] = static_cast<double>(_meminfo[3]);
-    _fields[4] = static_cast<double>(_meminfo[4]);
-#endif
+    _total = 0;
+    for (size_t i = 0 ; i < _fields.size() ; i++) {
+        _fields[i] = _meminfo[i];
+        _total += _fields[i];
+    }
 
-    _total = static_cast<double>(_meminfo[0] + _meminfo[1] + _meminfo[2]
-      + _meminfo[3] + _meminfo[4]);
-
-    setUsed(_total - (double)_meminfo[4], _total);
+    setUsed(_total - _fields.back(), _total);
 }
 
 
@@ -104,14 +91,17 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
 
     struct vmstats vms;
     if (!vmstats_sc.get(vms))
-        logFatal << "sysctl(" << vmstats_sc.id() << ") failed." << std::endl;
+        logFatal << vmstats_sc.callid() << " failed." << std::endl;
 
     meminfo.resize(numfields());
-    meminfo[0] = static_cast<uint64_t>(vms.v_active_count) * vms.v_page_size;
-    meminfo[1] = static_cast<uint64_t>(vms.v_inactive_count) * vms.v_page_size;
-    meminfo[2] = static_cast<uint64_t>(vms.v_wire_count) * vms.v_page_size;
-    meminfo[3] = static_cast<uint64_t>(vms.v_cache_count) * vms.v_page_size;
-    meminfo[4] = static_cast<uint64_t>(vms.v_free_count) * vms.v_page_size;
+    meminfo[0] = vms.v_wire_count;
+    meminfo[1] = vms.v_active_count;
+    meminfo[2] = vms.v_inactive_count;
+    meminfo[3] = vms.v_cache_count;
+    meminfo[4] = vms.v_free_count;
+
+    for (auto &v : meminfo)
+        v *= vms.v_page_size;;
 }
 #endif
 
@@ -177,19 +167,20 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
 
     struct uvmexp_sysctl uvm;
     if (!uvmexp2_sc.get(uvm))
-        logFatal << "sysctl(" << uvmexp2_sc.id() << ") failed." << std::endl;
+        logFatal << uvmexp2_sc.callid() << " failed." << std::endl;
 
     meminfo.resize(numfields());
+    meminfo[0] = uvm.wired;
     // UVM excludes kernel memory -> assume it is active mem
-    meminfo[0] = static_cast<uint64_t>(uvm.npages - uvm.inactive - uvm.wired
-      - uvm.free) * uvm.pagesize;
-    meminfo[1] = static_cast<uint64_t>(uvm.inactive) * uvm.pagesize;
-    meminfo[2] = static_cast<uint64_t>(uvm.wired) * uvm.pagesize;
-
+    meminfo[1] = uvm.npages - uvm.inactive - uvm.wired - uvm.free;
+    meminfo[2] = uvm.inactive;
     // cache is already included in active and inactive memory and
     // there's no way to know how much is in which -> disable cache
     meminfo[3] = 0;
-    meminfo[4] = static_cast<uint64_t>(uvm.free) * uvm.pagesize;
+    meminfo[4] = uvm.free;
+
+    for (auto &v : meminfo)
+        v *= uvm.pagesize;
 }
 #endif
 
@@ -201,18 +192,19 @@ void MemMeter::getMemStats(std::vector<uint64_t> &meminfo) const {
 
     struct uvmexp uvm;
     if (!uvmexp_sc.get(uvm))
-        logFatal << "sysctl(" << uvmexp_sc.id() << ") failed." << std::endl;
+        logFatal << uvmexp_sc.callid() << " failed." << std::endl;
 
     meminfo.resize(numfields());
+    meminfo[0] = uvm.wired;
     // UVM excludes kernel memory -> assume it is active mem
-    meminfo[0] = static_cast<uint64_t>(uvm.npages - uvm.inactive - uvm.wired
-      - uvm.free) * uvm.pagesize;
-    meminfo[1] = static_cast<uint64_t>(uvm.inactive) * uvm.pagesize;
-    meminfo[2] = static_cast<uint64_t>(uvm.wired) * uvm.pagesize;
-
+    meminfo[1] = uvm.npages - uvm.inactive - uvm.wired - uvm.free;
+    meminfo[2] = uvm.inactive;
     // cache is already included in active and inactive memory and
     // there's no way to know how much is in which -> disable cache
     meminfo[3] = 0;
-    meminfo[4] = static_cast<uint64_t>(uvm.free) * uvm.pagesize;
+    meminfo[4] = uvm.free;
+
+    for (auto &v : meminfo)
+        v *= uvm.pagesize;
 }
 #endif
