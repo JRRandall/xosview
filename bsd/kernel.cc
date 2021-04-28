@@ -423,9 +423,8 @@ void BSDGetSensor(const std::string &name, const std::string &valname,
 
 //  ---------------------- Battery Meter stuff ---------------------------------
 
-bool BSDHasBattery(void) {
 #if defined(XOSVIEW_NETBSD)
-
+bool BSDHasBattery(void) {
     int fd = -1;
     if ((fd = open(_PATH_SYSMON, O_RDONLY)) == -1)
         return false;
@@ -445,8 +444,11 @@ bool BSDHasBattery(void) {
         return false;
 
     return true;
+}
+#endif
 
-#elif defined(XOSVIEW_OPENBSD)
+#if defined(XOSVIEW_OPENBSD)
+bool BSDHasBattery(void) {
     // check if we can get full capacity of the 1st battery
     float val = -1.0;
     std::string emptyStr;
@@ -454,10 +456,14 @@ bool BSDHasBattery(void) {
     if (val < 0)
         return false;
     return true;
-#else // XOSVIEW_FREEBSD || XOSVIEW_DFBSD
+}
+#endif
+
+
+#if defined(XOSVIEW_FREEBSD)
+bool BSDHasBattery(void) {
     int fd;
     if ((fd = open(ACPIDEV, O_RDONLY)) == -1) {
-#if defined(XOSVIEW_FREEBSD)
         // No ACPI -> try APM
         if ((fd = open(APMDEV, O_RDONLY)) == -1)
             return false;
@@ -470,9 +476,6 @@ bool BSDHasBattery(void) {
         if (aip.ai_batt_stat == 0xff || aip.ai_batt_life == 0xff)
             return false;
         return true;
-#else
-        return false;
-#endif
     }
 
     union acpi_battery_ioctl_arg battio;
@@ -483,15 +486,32 @@ bool BSDHasBattery(void) {
         logFatal << "Could not close " << ACPIDEV << std::endl;
 
     return battio.battinfo.state != ACPI_BATT_STAT_NOT_PRESENT;
-#endif
 }
+#endif
 
 
-void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
-    state = XOSVIEW_BATT_NONE;
-#if defined(XOSVIEW_NETBSD) || defined(XOSVIEW_OPENBSD)
+#if defined(XOSVIEW_DFBSD)
+bool BSDHasBattery(void) {
+    int fd;
+    if ((fd = open(ACPIDEV, O_RDONLY)) == -1) {
+        return false;
+    }
+
+    union acpi_battery_ioctl_arg battio;
+    battio.unit = ACPI_BATTERY_ALL_UNITS;
+    if (ioctl(fd, ACPIIO_BATT_GET_BATTINFO, &battio) == -1)
+        return false;
+    if (close(fd) == -1)
+        logFatal << "Could not close " << ACPIDEV << std::endl;
+
+    return battio.battinfo.state != ACPI_BATT_STAT_NOT_PRESENT;
+}
+#endif
+
 
 #if defined(XOSVIEW_NETBSD)
+void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
+    state = XOSVIEW_BATT_NONE;
     // Again adapted from envstat.
     // All kinds of sensors are read with libprop. We have to go through them
     // to find the batteries. We need capacity, charge, presence, charging
@@ -607,8 +627,27 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
     prop_object_iterator_release(piter);
     prop_object_release(pdict);
 
-#else // XOSVIEW_OPENBSD
+    if (batteries == 0) { // all batteries are off
+        state = XOSVIEW_BATT_NONE;
+        remaining = 0;
+        return;
+    }
+    remaining = 100 * total_charge / total_capacity;
+    if (!(state & XOSVIEW_BATT_CHARGING) &&
+      !(state & XOSVIEW_BATT_DISCHARGING))
+        state |= XOSVIEW_BATT_FULL;  // full when not charging nor discharging
+    if (total_capacity < total_low)
+        state |= XOSVIEW_BATT_LOW;
+    if (total_capacity < total_crit)
+        state |= XOSVIEW_BATT_CRITICAL;
 
+}
+#endif
+
+
+#if defined(XOSVIEW_OPENBSD)
+void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
+    state = XOSVIEW_BATT_NONE;
     float total_capacity = 0, total_charge = 0, total_low = 0, total_crit = 0;
 
     int batteries = 0;
@@ -640,7 +679,7 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
             state |= XOSVIEW_BATT_CHARGING;
         // there's also 0 state for idle/full
     }
-#endif
+
     if (batteries == 0) { // all batteries are off
         state = XOSVIEW_BATT_NONE;
         remaining = 0;
@@ -654,11 +693,17 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
         state |= XOSVIEW_BATT_LOW;
     if (total_capacity < total_crit)
         state |= XOSVIEW_BATT_CRITICAL;
-#else // XOSVIEW_FREEBSD || XOSVIEW_DFBSD
+
+}
+#endif
+
+
+#if defined(XOSVIEW_FREEBSD)
+void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
+    state = XOSVIEW_BATT_NONE;
     // Adapted from acpiconf and APM.
     int fd;
     if ((fd = open(ACPIDEV, O_RDONLY)) == -1) {
-#if defined(XOSVIEW_FREEBSD)
         // No ACPI -> try APM.
         if ((fd = open(APMDEV, O_RDONLY)) == -1)
             logFatal << "could not open " << ACPIDEV << " or " << APMDEV
@@ -683,10 +728,6 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
             state |= XOSVIEW_BATT_CHARGING;
         else
             state = XOSVIEW_BATT_NONE;
-#else
-        remaining = 0;
-        state = XOSVIEW_BATT_NONE;
-#endif
     }
     else { // ACPI
         union acpi_battery_ioctl_arg battio;
@@ -708,5 +749,39 @@ void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
                 state |= XOSVIEW_BATT_CHARGING;
         }
     }
-#endif
+
 }
+#endif
+
+
+#if defined(XOSVIEW_DFBSD)
+void BSDGetBatteryInfo(int &remaining, unsigned int &state) {
+    state = XOSVIEW_BATT_NONE;
+    // Adapted from acpiconf and APM.
+    int fd;
+    if ((fd = open(ACPIDEV, O_RDONLY)) == -1) {
+        remaining = 0;
+        state = XOSVIEW_BATT_NONE;
+    }
+    else { // ACPI
+        union acpi_battery_ioctl_arg battio;
+        battio.unit = ACPI_BATTERY_ALL_UNITS;
+        if (ioctl(fd, ACPIIO_BATT_GET_BATTINFO, &battio) == -1)
+            logFatal << "failed to get ACPI battery info" << std::endl;
+        if (close(fd) == -1)
+            logFatal << "Could not close " << ACPIDEV << std::endl;
+
+        remaining = battio.battinfo.cap;
+        if (battio.battinfo.state != ACPI_BATT_STAT_NOT_PRESENT) {
+            if (battio.battinfo.state == 0)
+                state |= XOSVIEW_BATT_FULL;
+            if (battio.battinfo.state & ACPI_BATT_STAT_CRITICAL)
+                state |= XOSVIEW_BATT_CRITICAL;
+            if (battio.battinfo.state & ACPI_BATT_STAT_DISCHARG)
+                state |= XOSVIEW_BATT_DISCHARGING;
+            if (battio.battinfo.state & ACPI_BATT_STAT_CHARGING)
+                state |= XOSVIEW_BATT_CHARGING;
+        }
+    }
+}
+#endif
