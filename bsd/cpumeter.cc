@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2015, 2016, 2018
+//  Copyright (c) 1994, 1995, 2015, 2016, 2018, 2021
 //  by Mike Romberg ( romberg@fsl.noaa.gov )
 //
 //  NetBSD port:
@@ -221,23 +221,37 @@ std::vector<std::vector<uint64_t> > CPUMeter::readStats(void) const {
     const size_t ncpus = countCPUs();
     // index0 = aggregate, index1 = first cpu, ...
     std::vector<std::vector<uint64_t>> rval(ncpus + 1,
-      std::vector<uint64_t>(CPUSTATES));
+      std::vector<uint64_t>(numfields()));
+
+    // SysCtl will write into this buffer.
+    std::vector<uint64_t> buf(CPUSTATES);
+
+    // copy SysCtl stats to out fields. (the number of fields
+    // may differ).
+    auto copystats = [](const auto &in,
+      std::vector<uint64_t> &out) {
+        out[0] = in[CP_USER];
+        out[1] = in[CP_NICE];
+        out[2] = in[CP_SYS];
+        out[3] = in[CP_INTR];
+        out[4] = in[CP_IDLE];
+    };
 
     for (size_t cpu = 0 ; cpu < ncpus ; cpu++) {
         cp_time2_sc.mib()[2] = cpu;
 
-        if (!cp_time2_sc.get(rval[cpu + 1]))
-            logFatal << "sysctl(" << cp_time2_sc.id() << ") failed."
-                     << std::endl;
+        if (!cp_time2_sc.get(buf))
+            logFatal << cp_time2_sc.callid() << " failed." << std::endl;
+
+        copystats(buf, rval[cpu + 1]);
     }
 
     // aggregate.
     std::vector<long> times(CPUSTATES, 0);
     if (!cp_time_sc.get(times))
-        logFatal << "sysctl(" << cp_time_sc.id() << ") failed."
-                 << std::endl;
+        logFatal << cp_time_sc.callid() << " failed." << std::endl;
 
-    std::copy(times.begin(), times.end(), rval[0].begin());
+    copystats(times, rval[0]);
 
     return rval;
 }
