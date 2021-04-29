@@ -9,6 +9,10 @@
 //
 #include "btrymeter.h"
 
+#if defined(XOSVIEW_OPENBSD)
+#include "kernel.h"
+#endif
+
 #include <unistd.h>
 #include <fcntl.h>
 

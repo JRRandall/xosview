@@ -25,8 +25,6 @@
 #include "cpumeter.h"
 #endif
 
-//#include <map>
-
 #include <unistd.h>
 #include <fcntl.h>
 
