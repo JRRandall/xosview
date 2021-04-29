@@ -27,8 +27,8 @@
 
 //#include <map>
 
-//#include <unistd.h>
-//#include <fcntl.h>
+#include <unistd.h>
+#include <fcntl.h>
 
 #if defined(XOSVIEW_NETBSD)
 #include <sys/envsys.h>
