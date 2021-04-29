@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2015, 2016, 2018
+//  Copyright (c) 1994, 1995, 2015, 2016, 2018, 2021
 //  by Mike Romberg ( romberg@fsl.noaa.gov )
 //  Copyright (c) 1995, 1996, 1997-2002 by Brian Grayson (bgrayson@netbsd.org)
 //
@@ -13,7 +13,6 @@
 //
 
 #include "MeterMaker.h"
-#include "kernel.h"
 
 #include "loadmeter.h"
 #include "cpumeter.h"
@@ -72,7 +71,7 @@ ComMeterMaker::mlist MeterMaker::makeMeters(const ResDB &rdb) {
     if (rdb.isResourceTrue("irqrate"))
         meters.push_back(std::make_unique<IrqRateMeter>());
 
-    if (rdb.isResourceTrue("battery") && BSDHasBattery())
+    if (rdb.isResourceTrue("battery") && BtryMeter::hasBattery())
         meters.push_back(std::make_unique<BtryMeter>());
 
     if (rdb.isResourceTrue("coretemp"))

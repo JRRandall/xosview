@@ -3,7 +3,7 @@
 
 //
 //  NetBSD port:
-//  Copyright (c) 1995, 1996, 1997-2002, 2015, 2016, 2018
+//  Copyright (c) 1995, 1996, 1997-2002, 2015, 2016, 2018, 2021
 //  by Brian Grayson (bgrayson@netbsd.org)
 //
 //  This file was written by Brian Grayson for the NetBSD and xosview
@@ -36,19 +36,5 @@ inline size_t BSDGetCPUTemperature(void) {
 
 extern void BSDGetSensor(const std::string &name, const std::string &valname,
   float &value, std::string &unit);
-
-extern bool BSDHasBattery(void);
-
-enum BatteryState {
-    XOSVIEW_BATT_NONE        = 0,
-    XOSVIEW_BATT_CHARGING    = (1u << 0),
-    XOSVIEW_BATT_DISCHARGING = (1u << 1),
-    XOSVIEW_BATT_FULL        = (1u << 2),
-    XOSVIEW_BATT_LOW         = (1u << 3),
-    XOSVIEW_BATT_CRITICAL    = (1u << 4)
-};
-
-extern void BSDGetBatteryInfo(int &remaining, unsigned int &state);
-
 
 #endif
