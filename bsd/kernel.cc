@@ -30,11 +30,6 @@
 //#include <unistd.h>
 //#include <fcntl.h>
 
-#if defined(XOSVIEW_FREEBSD)
-#include <machine/apm_bios.h>
-#endif
-
-
 #if defined(XOSVIEW_NETBSD)
 #include <sys/envsys.h>
 #include <prop/proplib.h>
@@ -43,13 +38,6 @@
 
 #if defined(XOSVIEW_OPENBSD) || defined(XOSVIEW_DFBSD)
 #include <sys/sensors.h>
-#endif
-
-
-
-#if defined(XOSVIEW_FREEBSD) || defined(XOSVIEW_DFBSD)
-static const char * const ACPIDEV = "/dev/acpi";
-static const char * const APMDEV = "/dev/apm";
 #endif
 
 
