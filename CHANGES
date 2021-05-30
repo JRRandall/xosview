@@ -1,3 +1,15 @@
+Changes since xosview-2.3.1
+  - fix openbsd cpu meter for new systemctl stats.
+
+  - move BSD battery meter related code into btrymeter.cc.
+
+  - fix freebsd memory meter for new sysctl stats.
+
+  = remove dragonfly no longer has apmbios related battery stats.
+    remove support.
+
+  - misc cleanups.
+
 Changes since xosview-2.3.0
   - Fix warning when Xpm is not found/used.
 
@@ -172,7 +184,7 @@ Changes since xosview-1.8.4
   - General graphics drawing performance improvements.  Xosviews impact
     on the X server is now a factor of two or three times less.  Mostly
     due to excessive text rendering.
-  
+
   - Xft/freetype2 font support.  Fuzzy fonts have arrived in xosview.
 
   - Move the drawing code into a seperate Graphics class to ease the
