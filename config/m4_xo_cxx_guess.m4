@@ -21,7 +21,7 @@ AC_DEFUN(XO_CXX_GUESS,[
         #-----------------------------------------
         AC_MSG_CHECKING([for possible compilers])
         xo_comps=""
-        for xo_vers in 13 12 11 10 9 8 7 6 5; do
+        for xo_vers in 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5; do
             for xo_gxx in c++ g++ c++- g++-; do
                 xo_comp=${xo_gxx}${xo_vers}
                 XO_PROG($xo_comp, xo_comps)
