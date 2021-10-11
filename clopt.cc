@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2015, 2016, 2017, 2018
+//  Copyright (c) 2015, 2016, 2017, 2018, 2021
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -8,15 +8,29 @@
 
 #include <sstream>
 #include <iostream>
-#include <cstdlib>
 #include <algorithm>
-
-
+#include <cstdlib>
 
 namespace util {
 
-CLOpts::CLOpts(int argc, const char * const *argv)
-    : _argv(&argv[0], &argv[argc]) {
+
+CLOpts::CLOpts(int argc, const char * const *argv) {
+    for (int i = 0 ; i < argc ; i++) {
+        if (argv[i] == nullptr)
+            break;
+        _argv.emplace_back(argv[i]);
+    }
+}
+
+
+const char * const *CLOpts::argv(void) const {
+    if (_cargv.size() != _argv.size() + 1) {
+        _cargv.resize(_argv.size() + 1);
+        for (size_t i = 0 ; i < _argv.size() ; i++)
+            _cargv[i] = _argv[i].c_str();
+    }
+
+    return _cargv.data();
 }
 
 
@@ -29,7 +43,12 @@ void CLOpts::add(const std::string &name, const std::string &shortOpt,
 void CLOpts::add(const std::string &name, const std::string &shortOpt,
   const std::string &longOpt, const std::string &value,
   const std::string &desc) {
-    _opts.emplace_back(name, shortOpt, longOpt, desc, true, value);
+    _opts.emplace_back(name, shortOpt, longOpt, value, desc);
+}
+
+
+void CLOpts::add(std::initializer_list<CLOpt> opts) {
+    _opts.insert(_opts.end(), opts.begin(), opts.end());
 }
 
 
@@ -114,6 +133,19 @@ CLOpt::CLOpt(const std::string &name, const std::string &shortOpt,
 }
 
 
+CLOpt::CLOpt(const std::string &name, const std::string &shortOpt,
+  const std::string &longOpt, const std::string &desc)
+  : CLOpt(name, shortOpt, longOpt, desc, false, "") {
+}
+
+
+CLOpt::CLOpt(const std::string &name, const std::string &shortOpt,
+  const std::string &longOpt, const std::string &valDesc,
+  const std::string &desc)
+  : CLOpt(name, shortOpt, longOpt, desc, true, valDesc) {
+}
+
+
 std::string CLOpt::usage(void) const {
     std::ostringstream os;
     if (_isValue)
@@ -161,60 +193,32 @@ std::string CLOpt::formatedDesc(size_t offset) const {
 }
 
 
-void CLOpt::eraseFrom(const std::string &opt,
-  std::vector<std::string> &argv) const {
-
-    if (missing())
-        return;
-
-    auto it = std::find(argv.begin(), argv.end(), opt);
-
-    if (it == argv.end())
-        return;
-
-    if (!isValue())
-        argv.erase(it, it + 1);
-    else {
-        if (it + 2 <= argv.end())
-            argv.erase(it, it + 2);
-    }
-}
-
-
-void CLOpt::eraseFrom(std::vector<std::string> &argv) const {
-    eraseFrom(_shortOpt, argv);
-    eraseFrom(_longOpt, argv);
-}
-
-
 std::ostream &CLOpt::printOn(std::ostream &os) const {
     os << "[" << name() << ": " << _shortOpt << " [";
-    for (auto it = _values.cbegin() ; it != _values.cend() ; ++it) {
-        os << *it;
-        if ((it + 1) != _values.cend())
+    for (const auto &value : _values) {
+        os << value;
+        if (&value != &_values.back())
             os << ",";
     }
     os << "]]";
-
     return os;
 }
 
 
 std::ostream &CLOpts::printOn(std::ostream &os) const {
     os << "opts: [\n";
-    for (auto it = _opts.cbegin() ; it != _opts.cend() ; ++it) {
-        os << "\t" << *it;
-        if ((it + 1) != _opts.cend())
+    for (const auto &opt : _opts) {
+        os << "\t" << opt;
+        if (&opt != &_opts.back())
             os << ",\n";
     }
     os << "\nargs: [";
-    for (auto it = _args.cbegin() ; it != _args.cend() ; ++it) {
-        os << *it;
-        if ((it + 1) != _args.cend())
+    for (const auto &arg : _args) {
+        os << arg;
+        if (&arg != &_args.back())
             os << ",";
     }
     os << "]";
-
     return os;
 }
 
@@ -254,8 +258,9 @@ const std::string &CLOpts::value(const std::string &name,
 
 bool CLOpts::isTrue(const std::string &name) const {
     for (const auto &opt : _opts)
-        if (opt.name() == name)
+        if (opt.name() == name) {
             return opt.isTrue();
+        }
 
     return false;
 }
@@ -265,15 +270,14 @@ bool CLOpts::missing(const std::string &name) const {
     for (const auto &opt : _opts)
         if (opt.name() == name)
             return opt.missing();
-
     return true;
 }
 
 
 const std::string &CLOpt::value(void) const {
     static const std::string rval;
-    if (!_values.empty())
-        return _values.back();  // last one wins
+    if (_values.size() > 0)
+        return _values[_values.size()-1];  // last one wins
     if (!isValue()) { // boolean opts default
         static const std::string False("False");
         return False;

@@ -1,11 +1,11 @@
 //
-//  Copyright (c) 2015, 2016, 2017, 2018
+//  Copyright (c) 2015, 2017, 2021
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
 //
-#ifndef clopt_h
-#define clopt_h
+#ifndef CLOPT_H
+#define CLOPT_H
 
 #include <string>
 #include <vector>
@@ -17,8 +17,10 @@ namespace util {
 class CLOpt {
 public:
     CLOpt(const std::string &name, const std::string &shortOpt,
-      const std::string &longOpt, const std::string &desc,
-      bool isValue=false, const std::string &valDesc="");
+      const std::string &longOpt, const std::string &desc);
+    CLOpt(const std::string &name, const std::string &shortOpt,
+      const std::string &longOpt, const std::string &valDesc,
+      const std::string &desc);
 
     const std::string &name(void) const { return _name; }
     const std::vector<std::string> &values(void) const { return _values; }
@@ -33,7 +35,6 @@ public:
 
     std::string usage(void) const; // return a usage string
 
-    void eraseFrom(std::vector<std::string> &argv) const;
     std::ostream &printOn(std::ostream &os) const;
 
 private:
@@ -45,16 +46,19 @@ private:
     std::string _valDesc;
     std::vector<std::string> _values;
 
+    CLOpt(const std::string &name, const std::string &shortOpt,
+      const std::string &longOpt, const std::string &desc,
+      bool isValue, const std::string &valDesc);
     std::string formatedDesc(size_t offset) const;
-    void eraseFrom(const std::string &opt,
-      std::vector<std::string> &argv) const;
 };
+
 
 
 class CLOpts {
 public:
-    CLOpts(int argc, const char * const *argv);
     CLOpts(const std::vector<std::string> &argv) : _argv(argv) {}
+    CLOpts(std::vector<std::string> &&argv) : _argv(std::move(argv)) {}
+    CLOpts(int argc, const char * const *argv);
 
     // Add a boolean option (no value)
     void add(const std::string &name, const std::string &shortOpt,
@@ -63,6 +67,7 @@ public:
     void add(const std::string &name, const std::string &shortOpt,
       const std::string &longOpt, const std::string &value,
       const std::string &desc);
+    void add(std::initializer_list<CLOpt> opts);
 
     void parse(void);
 
@@ -79,16 +84,18 @@ public:
 
     const std::vector<CLOpt> &opts(void) const { return _opts; }
 
+    int argc(void) const { return _argv.size(); }
+    const char * const *argv(void) const;
+
 private:
     std::vector<std::string> _argv;
+    mutable std::vector<const char *>_cargv;
     std::vector<CLOpt> _opts;
     std::vector<std::string> _args;
 
     void fail(const std::string &msg) const;
     std::string pname(void) const;
 };
-
-
 
 inline std::ostream &operator<<(std::ostream &os, const CLOpt &c) {
     return c.printOn(os);
