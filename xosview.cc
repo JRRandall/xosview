@@ -535,66 +535,68 @@ void XOSView::setCommandLineArgs(util::CLOpts &o) {
     // given here.  So, you can lookup these options anywhere
     // getResource() is available.
     //------------------------------------------------------
-    o.add("help",
-      "-h", "--help",
-      "Display this message and exit.");
-    o.add("version",
-      "-v", "--version",
-      "Display version information and exit.");
+    o.add({
+          {"help",
+           "-h", "--help",
+           "Display this message and exit."},
+          {"version",
+           "-v", "--version",
+           "Display version information and exit."},
 
-    // General "common" X resouces
-    //-----------------------------------------
-    o.add("displayName",
-      "-display", "--display", "name",
-      "The name of the X display to connect to.");
-    o.add("title",
-      "-title", "--title", "title",
-      "The title to use.");
-    o.add("geometry",
-      "-g", "-geometry", "geometry",
-      "The X geometry string to use.");
-    o.add("foreground",
-      "-fg", "--foreground", "color",
-      "The color to use for the foreground.");
-    o.add("background",
-      "-bg", "--background", "color",
-      "The color to use for the background.");
-    o.add("font",
-      "-fn", "-font", "fontName",
-      "The name of the font to use.");
-    o.add("iconic",
-      "-iconic", "--iconic",
-      "Request to start in an iconic state.");
-    o.add("name",
-      "-name", "--name", "name",
-      "The X resource instance name to use.");
-    o.add("xrm",
-      "-x", "-xrm",
-      "spec",
-      "Set an X resource using the supplied spec.  For example: "
-      "-x 'xosview*background: red' would set the background to red.");
-    o.add("xosvxrm",
-      "-o", "--option",
-      "spec",
-      "Same as -xrm but prepends the string 'xosview*' (insance name) "
-      "for you.  So: -o 'background: red' would set the background "
-      "to red.");
+          // General "common" X resouces
+          //-----------------------------------------
+          {"displayName",
+           "-display", "--display", "name",
+           "The name of the X display to connect to."},
+          {"title",
+           "-title", "--title", "title",
+           "The title to use."},
+          {"geometry",
+           "-g", "-geometry", "geometry",
+           "The X geometry string to use."},
+          {"foreground",
+           "-fg", "--foreground", "color",
+           "The color to use for the foreground."},
+          {"background",
+           "-bg", "--background", "color",
+           "The color to use for the background."},
+          {"font",
+           "-fn", "-font", "fontName",
+           "The name of the font to use."},
+          {"iconic",
+           "-iconic", "--iconic",
+           "Request to start in an iconic state."},
+          {"name",
+           "-name", "--name", "name",
+           "The X resource instance name to use."},
+          {"xrm",
+           "-x", "-xrm",
+           "spec",
+           "Set an X resource using the supplied spec.  For example: "
+           "-x 'xosview*background: red' would set the background to red."},
+          {"xosvxrm",
+           "-o", "--option",
+           "spec",
+           "Same as -xrm but prepends the string 'xosview*' (insance name) "
+           "for you.  So: -o 'background: red' would set the background "
+           "to red."},
 
-    // Xosview specific options
-    //----------------------------------------------------
-    o.add("configFile",
-      "-c", "--config", "fileName",
-      "Load an XResource file containing overrides.");
-    o.add("xrmdump",
-      "-xrmd", "--xrm-dump",
-      "Dump the X resouces seen by xosview to stdout and exit.");
+          // Xosview specific options
+          //----------------------------------------------------
+          {"configFile",
+           "-c", "--config", "fileName",
+           "Load an XResource file containing overrides."},
+          {"xrmdump",
+           "-xrmd", "--xrm-dump",
+           "Dump the X resouces seen by xosview to stdout and exit."},
 
 #if defined(HAVE_LIB_SM)
-    // X Session Managment ID.
-    o.add("sessionID",
-      "-smid", "--smid", "sessionID",
-      "Session management ID.");
+          // X Session Managment ID.
+          {"sessionID",
+           "-smid", "--smid", "sessionID",
+           "Session management ID."}
 #endif
+      });
 
     //-----------------------------------------------------
     // No other options that override X resources are needed
