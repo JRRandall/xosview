@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 1994, 1995, 2006, 2008, 2015, 2018, 2020
+//  Copyright (c) 1994, 1995, 2006, 2008, 2015, 2018, 2020, 2022
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -53,10 +53,10 @@ ResDB::opt Xrm::getOptResource(const std::string &rname) const {
     }
 
     if (val.addr) {
-        return opt(true, fixValue(val.addr));
+        return opt(fixValue(val.addr));
     }
 
-    return opt(false, "<(Xrm::uninitialized)>");
+    return opt();
 }
 
 

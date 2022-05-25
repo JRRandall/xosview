@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2015, 2018
+//  Copyright (c) 2015, 2018, 2022
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -42,10 +42,10 @@ unsigned long ResDB::getColor(const std::string &name,
 std::string ResDB::getResource(const std::string &name) const {
     opt o = getOptResource(name);
 
-    if (!o.first)
+    if (!o)
         logFatal << "resource: " << name << " not found." << std::endl;
 
-    return o.second;
+    return o.value();
 }
 
 
@@ -54,18 +54,18 @@ std::string ResDB::getResourceOrUseDefault(const std::string &name,
 
     opt o = getOptResource(name);
 
-    if (!o.first)
+    if (!o)
         return defaultVal;
 
-    return o.second;
+    return o.value();
 }
 
 
 bool ResDB::isResourceTrue(const std::string &name) const {
     opt o = getOptResource(name);
 
-    if (!o.first)
+    if (!o)
         return false;
 
-    return o.second == "True";
+    return o.value() == "True";
 }
