@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2015, 2017, 2021
+//  Copyright (c) 2015, 2017, 2021, 2022
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -32,6 +32,9 @@ public:
     bool match(const std::string &arg) const
         { return arg == _shortOpt || arg == _longOpt; }
     void setValue(const std::string &val="True") { _values.push_back(val); }
+    void eraseFrom(const std::string &opt,
+      std::vector<std::string> &argv) const;
+    void eraseFrom(std::vector<std::string> &argv) const;
 
     std::string usage(void) const; // return a usage string
 

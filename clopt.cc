@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2015, 2016, 2017, 2018, 2021
+//  Copyright (c) 2015, 2016, 2017, 2018, 2021, 2022
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -292,6 +292,32 @@ bool CLOpt::isTrue(void) const {
         return !missing();
 
     return !(value() == "False");
+}
+
+
+void CLOpt::eraseFrom(const std::string &opt,
+  std::vector<std::string> &argv) const {
+
+    if (missing())
+        return;
+
+    auto it = std::find(argv.begin(), argv.end(), opt);
+
+    if (it == argv.end())
+        return;
+
+    if (!isValue())
+        argv.erase(it, it + 1);
+    else {
+        if (it + 2 <= argv.end())
+            argv.erase(it, it + 2);
+    }
+}
+
+
+void CLOpt::eraseFrom(std::vector<std::string> &argv) const {
+    eraseFrom(_shortOpt, argv);
+    eraseFrom(_longOpt, argv);
 }
 
 
