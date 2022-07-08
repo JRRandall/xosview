@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2015, 2016, 2017, 2018
+//  Copyright (c) 2015, 2016, 2017, 2018, 2022
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -44,7 +44,7 @@ void Label::clearOld(X11Graphics &g) const {
         logBug << "Unknown anchor: " << _anchor << std::endl;
     };
 
-    g.clear(std::max(x - 1, 0), y, width, std::max(height - 1, 1));
+    g.clear(std::max(x - 1, 0), y + 1, width, std::max(height - 2, 1));
 }
 
 
