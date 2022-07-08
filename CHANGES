@@ -1,3 +1,10 @@
+Changes since xosview-2.3.2
+  - reduce area cleared by labels by 1.
+
+  - switch to std::optional
+
+  - xsm now builds again.
+
 Changes since xosview-2.3.1
   - fix openbsd cpu meter for new systemctl stats.
 
