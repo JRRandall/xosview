@@ -1,5 +1,5 @@
 //
-//  Copyright (c) 2017, 2018
+//  Copyright (c) 2017, 2018, 2025
 //  by Mike Romberg ( mike-romberg@comcast.net )
 //
 //  This file may be distributed under terms of the GPL
@@ -8,6 +8,8 @@
 #define cintmeter_h
 
 #include "bitmeter.h"
+
+#include <cstdint>
 
 
 
