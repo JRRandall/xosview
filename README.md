@@ -18,6 +18,7 @@ similar to how IRIX old gr_osview did it. Here is a screenshot.
 
 ![xosview](screenshot.png)
 There is a new Xresource you must set for this to work properly.
+
 ``` sh
 xosview*topLabels:	True
 ```
