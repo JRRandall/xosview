@@ -13,6 +13,14 @@ can run it on one machine and display it on another. If you can connect
 over a network, you can launch xosview remotely and monitor system
 activity.
 
+This fork has been modified to show text on top of the meter bars
+similar to how IRIX old gr_osview did it. Here is a screenshot.
+
+![xosview](screenshot.png)
+There is a new Xresource you must set for this to work properly.
+``` sh
+xosview*topLabels:	True
+```
 ------------------------------------------------------------------------
 
 ## Current Known Working Platforms
@@ -34,6 +42,7 @@ activity.
 ### Basic Steps
 
 ``` sh
+./autogen.sh
 ./configure
 make
 make install
