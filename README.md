@@ -17,6 +17,7 @@ This fork has been modified to show text on top of the meter bars
 similar to how IRIX old gr_osview did it. Here is a screenshot.
 
 ![xosview](screenshot.png)
+
 There is a new Xresource you must set for this to work properly.
 
 ``` sh
