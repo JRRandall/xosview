@@ -71,6 +71,8 @@ unsigned int X11ftFont::textWidth(const std::string &str) {
 }
 
 
+// this is a glyph bounding box, not the font's true line metrics!
+// if you're after the actual text height, prefer ::height()
 unsigned int X11ftFont::textHeight(void) const {
     if (good()) {
         XGlyphInfo extents;
@@ -99,4 +101,8 @@ int X11ftFont::textDescent(void) const {
 
     logBug << "textDescent() of bad font: " << name() << std::endl;
     return 0;
+}
+
+int X11ftFont::height() const {
+    return textAscent() + textDescent();
 }

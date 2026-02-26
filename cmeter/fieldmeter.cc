@@ -28,13 +28,14 @@ FieldMeter::FieldMeter(size_t numfields, const std::string &title,
       _lastx(numfields, 0), _used(0.0), _colors(numfields, 0),
       _usedFmt(PERCENT), _printedZeroTotalMsg(false),
       _usedAvg(DECAYN, 0.0), _usedAvgIndex(0),
-      _decayUsed(false), _usedLabel(0, 0, Label::BLSE) {
+      _decayUsed(false), _usedLabel(0, 0, Label::BLSE),
+      _lastUsedText("")
+{
 }
 
 
-void FieldMeter::resize( int x, int y, int width, int height ) {
+void FieldMeter::resize( int x, int y, int width, int height) {
     Meter::resize(x, y, width, height);
-    _usedLabel.move(Meter::x() - 2, Meter::y() + Meter::height() + 2);
 }
 
 
@@ -44,6 +45,7 @@ void FieldMeter::checkResources(const ResDB &rdb) {
         "percent"));
     _decayUsed = rdb.isResourceTrue(resName() + "UsedDecay");
     _usedLabel.color(rdb.getColor("usedLabelColor"));
+    _topLabels = rdb.isResourceTrue("topLabels", true);
 }
 
 
@@ -99,20 +101,38 @@ void FieldMeter::setfieldcolor(size_t field, unsigned long color) {
 
 
 void FieldMeter::draw(X11Graphics &g) {
-    // Draw the outline for the fieldmeter.
-    g.setFG(fgColor());
-    g.drawRectangle(fldx() - 1, y() - 1, fldwidth() + 2, height() + 2);
+  // Draw the outline for the fieldmeter
+  g.setFG(fgColor());
+  g.drawRectangle(fldx() - 1, y() - 1, fldwidth() + 2, height() + 2);
 
-    drawLabels(g);
-    _usedLabel.draw(g);
-    drawfields(g, true);
+  drawfields(g, true); // draw meter bars
+
+  drawLabels(g); // draw legends / title bars
+
+  if (_topLabels) {
+    int text_h = g.textHeight();
+    int max_w = g.textWidth("100%");   // stable width
+
+    int right_edge = fldx() + fldwidth();
+
+    int label_x = right_edge; // - max_w pad
+    int label_y = Meter::y() - 5; // vertical alignment
+
+    // Clear previous text (using max width!)
+    g.clear(label_x - 2, label_y - text_h, max_w + 4, text_h + 2);
+
+    _usedLabel.move(label_x, label_y);
+  }
+
+  _usedLabel.draw(g);
 }
 
 
 void FieldMeter::drawIfNeeded(X11Graphics &g) {
-    Meter::drawIfNeeded(g);
-    drawfields(g, false);
-    _usedLabel.drawIfNeeded(g);
+  Meter::drawIfNeeded(g);
+  drawfields(g, false);
+
+  _usedLabel.drawIfNeeded(g);
 }
 
 
@@ -162,7 +182,8 @@ void FieldMeter::updateUsed(void) {
         bufs << std::setprecision(1) << dispUsed;
     }
 
-    _usedLabel.text(bufs.str());
+    _lastUsedText = bufs.str();
+    _usedLabel.text(_lastUsedText);
 }
 
 

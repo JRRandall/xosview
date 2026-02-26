@@ -8,6 +8,7 @@
 #define xosview_h
 
 #include "xwin.h"
+#include "x11graphics.h"
 
 #include <memory>
 
@@ -41,6 +42,7 @@ private:
     std::vector<std::unique_ptr<Meter>> _meters;
     double _sampleRate;   // samples/sec
     bool _doFullDraw;     // schedule full clear/draw
+    bool _topLabels;
     std::unique_ptr<XSessionClient> _xsc; // session management client.
 
     std::string winname(void);
@@ -57,6 +59,7 @@ private:
     void resize(void);
     void checkMeterResources(void);
     void figureSize(void);
+    int maxTitleWidth(X11Graphics &g) const;
     int findx(XOSVFont &font);
     int findy(void);
     void setSleepTime(void);

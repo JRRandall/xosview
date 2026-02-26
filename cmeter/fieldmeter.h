@@ -65,6 +65,8 @@ private:
     size_t _usedAvgIndex;
     bool _decayUsed;
     Label _usedLabel;
+    bool _topLabels;
+    std::string _lastUsedText;
 
     void setUsedFormat(const std::string &str);
     void updateUsed(void);

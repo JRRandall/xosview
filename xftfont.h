@@ -38,6 +38,7 @@ public:
     virtual unsigned int textHeight(void) const override;
     virtual int textAscent(void) const override;
     virtual int textDescent(void) const override;
+    virtual int height(void) const override;
 
 private:
     Display *_dsp;

@@ -25,6 +25,7 @@ public:
     virtual unsigned int textHeight(void) const = 0;
     virtual int textAscent(void) const = 0;
     virtual int textDescent(void) const = 0;
+    virtual int height(void) const = 0;
 };
 
 

@@ -8,6 +8,7 @@
 #include "log.h"
 #include "x11graphics.h"
 
+#include <algorithm>
 
 
 ResDB::ResDB(void)
@@ -67,5 +68,33 @@ bool ResDB::isResourceTrue(const std::string &name) const {
     if (!o)
         return false;
 
-    return o.value() == "True";
+    std::string val = o.value();
+
+    // Normalize to lowercase for comparison
+    std::transform(val.begin(), val.end(), val.begin(), ::tolower);
+
+    // Accept "true" or "1" as true
+    return val == "true" || val == "1";
+}
+
+bool ResDB::isResourceTrue(const std::string &name, bool def) const {
+    opt o = getOptResource(name);
+
+    if (!o)
+        return def;
+
+    std::string val = o.value();
+
+    // Normalize to lowercase
+    std::transform(val.begin(), val.end(), val.begin(),
+                   [](unsigned char c){ return std::tolower(c); });
+
+    if (val == "true" || val == "1")
+        return true;
+
+    if (val == "false" || val == "0")
+        return false;
+
+    // If it's garbage, fall back to default instead of silently false
+    return def;
 }

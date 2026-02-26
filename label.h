@@ -27,12 +27,16 @@ public:
 
     void drawIfNeeded(X11Graphics &g) { if (_next != _current) draw(g); }
     void draw(X11Graphics &g);
+    virtual int width(X11Graphics &g) const;
+    bool empty() const;
 
 protected:
     unsigned long _color;
 
     virtual void drawText(X11Graphics &g, int x, int y,
-      const std::string &txt) const;
+                          const std::string &txt) const;
+
+    const std::string& text() const;
 
 private:
     int _x;
@@ -47,18 +51,19 @@ private:
 
 
 class MCLabel : public Label {
-public:
+  public:
     MCLabel(int x, int y, Anchor anchor=SW);
     MCLabel(int x, int y, const std::string &text="",
-      const std::string &delim=" ", Anchor anchor=SW);
+            const std::string &delim=" ", Anchor anchor=SW);
 
     void delimiter(const std::string &delim) { _delim = delim; }
     void colors(const std::vector<unsigned long> &clst) { _colors = clst; }
     void setColor(size_t index, unsigned long pixVal);
+    int width(X11Graphics &g) const override;
 
 protected:
     virtual void drawText(X11Graphics &g, int x, int y,
-      const std::string &txt) const override;
+                          const std::string &txt) const override;
 
 private:
     std::string _delim;

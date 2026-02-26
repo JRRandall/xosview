@@ -7,13 +7,14 @@
 
 #include "meter.h"
 #include "log.h"
+#include "x11graphics.h"
 
 #include <cmath>
 #include <array>
 #include <tuple>
 #include <algorithm>
 
-
+int Meter::_maxTitleWidth = 50;
 
 Meter::Meter(const std::string &title, const std::string &legend)
     : _x(0), _y(0), _width(1), _height(1),
@@ -21,8 +22,9 @@ Meter::Meter(const std::string &title, const std::string &legend)
       _docaptions(false), _dolegends(false),
       _dousedlegends(false), _metric(false),
       _title(_x, _y, title, Label::BLSW),
-      _legend(_x, _y, legend, "/"),
-      _fgColor(0), _bgColor(0) {
+      _legend(_x, _y, legend, "/", Label::BLSW),
+      _fgColor(0), _bgColor(0), _topLabels(false),
+      _usedLabel(_x, _y, "", Label::BLSE) {
 }
 
 
@@ -37,38 +39,75 @@ void Meter::checkResources(const ResDB &rdb) {
     auto tcolor = rdb.getColor("meterLabelColor");
     _title.color(tcolor);
     _legend.color(tcolor);
+    _topLabels = rdb.isResourceTrue("topLabels", true);
+    _hMargin = std::stoi(rdb.getResourceOrUseDefault(resName() + "horizontalMargin", "10"));
+    _vMargin = std::stoi(rdb.getResourceOrUseDefault(resName() + "verticalMargin", "6"));
+    _usedLabel.color(tcolor);
 }
 
 
 void Meter::resize(int x, int y, int width, int height) {
-    _x = x;
-    _y = y;
-    _width = std::max(width, 0);
-    _height = std::max(height, 0);
-    _width &= ~1; // only allow even _width values
-    _title.move(0, _y + _height + 2);
-    _legend.move(_x, _y - 1);
+
+  _x = x;
+  _y = y;
+  _width = std::max(width, 0) & ~1;  // enforce even width
+  _height = std::max(height, 0);
+}
+
+
+int Meter::titleWidth(X11Graphics &g) const {
+    return _title.width(g);
 }
 
 
 void Meter::drawLabels(X11Graphics &g) {
-    if (dolegends()) {
-        _title.draw(g);
+    if (!dolegends()) return;
 
-        if (docaptions())
-            _legend.draw(g);
-    }
+    const int hSpacing = 6;
+    int baselineY = _y - 5;
+    int leftX = _x;
+
+    // --- TITLE ---
+    _title.move(leftX, baselineY);
+
+    // --- LEGEND (aligned, not drifting) ---
+    int legendX = leftX + _maxTitleWidth + hSpacing;
+    _legend.move(legendX, baselineY);
+
+    // --- RIGHT LABEL ---
+    //if (_topLabels && !_usedLabel.empty()) {
+    //    int usedX = _x + _width - _hMargin - _usedLabel.width(g);
+    //    _usedLabel.move(usedX, baselineY);
+    //}
+
+    _title.draw(g);
+    if (docaptions()) _legend.draw(g);
+    //if (_topLabels && !_usedLabel.empty()) _usedLabel.draw(g);
 }
 
 
 void Meter::drawIfNeeded(X11Graphics &g) {
-    if (dolegends()) {
-        _title.drawIfNeeded(g);
+    if (!dolegends()) return;
 
-        if (docaptions())
-            _legend.drawIfNeeded(g);
-    }
+    const int hSpacing = 6;
+    int baselineY = _y - 5;
+    int leftX = _x;
+
+    _title.move(leftX, baselineY);
+
+    int legendX = leftX + _maxTitleWidth + hSpacing;
+    _legend.move(legendX, baselineY);
+
+    //if (_topLabels && !_usedLabel.empty()) {
+    //    int usedX = _x + _width - _hMargin - _usedLabel.width(g);
+    //    _usedLabel.move(usedX, baselineY);
+    //}
+
+    _title.drawIfNeeded(g);
+    if (docaptions()) _legend.drawIfNeeded(g);
+    //if (_topLabels && !_usedLabel.empty()) _usedLabel.drawIfNeeded(g);
 }
+
 
 
 double Meter::scaleValue(double value, unsigned char &scale) const {
@@ -120,4 +159,9 @@ bool Meter::requestevent(void) {
     logAssert(_priority != 0) << "meter " << name() << " invalid priority\n";
     _counter = (_counter + 1) % _priority;
     return !_counter;
+}
+
+int Meter::labelHeight(X11Graphics &g) const {
+    if (!dolegends()) return 0;
+    return g.textAscent() + g.textDescent() + _vMargin;
 }

@@ -40,7 +40,7 @@ XOSView::XOSView(void)
       _hmargin(0), _vmargin(0), _vspacing(0),
       _sleeptime(1), _usleeptime(1000),
       _isvisible(false), _sampleRate(10),
-      _doFullDraw(true) {
+      _doFullDraw(true), _topLabels(false) {
 }
 
 
@@ -288,7 +288,7 @@ void XOSView::loadConfiguration(std::vector<std::string> &argv) {
         if (!_xrm->loadResources(cfile))
             logProblem << "Could not read file: " << cfile << std::endl;
 
-    // load all of the command line options into the
+    // load all of the command  line options into the
     // resouce database.  First the ones speced by -xrm
     for (const auto &xrm : clopts.values("xrm")) {
         _xrm->putResource(xrm);
@@ -361,6 +361,12 @@ void XOSView::checkResources(void) {
 
     // use "free" labels
     _usedlabels = resdb().isResourceTrue("usedlabels");
+
+    // use top labels
+    _topLabels = resdb().isResourceTrue("topLabels");
+    if (_topLabels) {
+      _xoff = 0;
+    }
 }
 
 
@@ -396,6 +402,17 @@ int XOSView::findy(void) {
 }
 
 
+int XOSView::maxTitleWidth(X11Graphics &g) const {
+    int maxw = 0;
+
+    for (const auto &m : _meters) {
+        maxw = std::max(maxw, m->titleWidth(g));
+    }
+
+    return maxw;
+}
+
+
 void XOSView::figureSize(void) {
     std::string fname = resdb().getResource("font");
     logDebug << "Font name: " << fname << std::endl;
@@ -407,17 +424,17 @@ void XOSView::figureSize(void) {
     if (!font)
         logFatal << "Could not load font: " << fname << std::endl;
 
-    if (_legend) {
-        if (!_usedlabels)
-            _xoff = font.textWidth("INT(9) ");
-        else
-            _xoff = font.textWidth("SWAP 99%%");
-
-        // The +6/+3 accounts for slop in the font drawing/clearing code.
-        _yoff = _caption ? (font.textHeight() + 6) : 6;
+    if (_legend && !_topLabels) {
+      if (!_usedlabels)
+        _xoff = font.textWidth("INT(9) ");
+      else
+        _xoff = font.textWidth("SWAP 99%%");
+    } else {
+      _xoff = _hmargin;
     }
-    else
-        _yoff = 3;
+
+    _yoff = (_caption ? (font.textHeight() + 6) : 6);
+
 
     static bool firsttime = true;
     if (firsttime) {
@@ -449,7 +466,6 @@ void XOSView::setSleepTime(void) {
         _sleeptime = _usleeptime / 1000000;
         _usleeptime = _usleeptime % 1000000;
     }
-    else
         _sleeptime = 0;
 }
 

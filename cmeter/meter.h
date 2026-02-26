@@ -11,7 +11,6 @@
 #include "rdb.h"   // So every meter does not have to include this.
 
 
-
 class Meter {
 public:
     Meter(const std::string &title="", const std::string &legend="");
@@ -32,6 +31,8 @@ public:
     void docaptions(bool val) { _docaptions = val; }
     void dolegends(bool val) { _dolegends = val; }
     void dousedlegends(bool val) { _dousedlegends = val; }
+    int titleWidth(X11Graphics &g) const;
+    int labelHeight(X11Graphics &g) const;
 
 protected:
     unsigned long fgColor(void) const { return _fgColor; }
@@ -64,6 +65,11 @@ private:
     Label _title;
     MCLabel _legend;
     unsigned long _fgColor, _bgColor;
+    bool _topLabels;         // put all labels on top of meter?
+    Label _usedLabel;        // optional right-aligned value at top
+    int _hMargin;            // horizontal margin
+    int _vMargin;            // vertical margin
+    static int _maxTitleWidth;
 };
 
 

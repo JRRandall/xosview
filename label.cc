@@ -44,7 +44,12 @@ void Label::clearOld(X11Graphics &g) const {
         logBug << "Unknown anchor: " << _anchor << std::endl;
     };
 
-    g.clear(std::max(x - 1, 0), y + 1, width, std::max(height - 2, 1));
+    //g.clear(std::max(x - 1, 0), y + 1, width, std::max(height - 2, 1));
+    const int padX = 3;
+    g.clear(std::max(x - padX, 0),
+            y + 1,
+            width + padX * 2,
+            std::max(height - 2, 1));
 }
 
 
@@ -79,6 +84,11 @@ void Label::draw(X11Graphics &g) {
     };
 
     drawText(g, x, y, _current);
+}
+
+
+int Label::width(X11Graphics &g) const {
+    return g.textWidth(text());
 }
 
 
@@ -118,4 +128,26 @@ void MCLabel::setColor(size_t index, unsigned long pixVal) {
     if (_colors.size() <= index)
         _colors.resize(index + 1, _color);
     _colors[index] = pixVal;
+}
+
+
+int MCLabel::width(X11Graphics &g) const {
+    auto parts = util::split(text(), _delim);
+
+    int w = 0;
+    for (size_t i = 0; i < parts.size(); i++) {
+        if (i != 0)
+            w += g.textWidth(_delim);
+        w += g.textWidth(parts[i]);
+    }
+    return w;
+}
+
+
+const std::string& Label::text() const {
+    return _next.empty() ? _current : _next;
+}
+
+bool Label::empty() const {
+    return _next.empty();
 }

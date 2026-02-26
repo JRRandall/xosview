@@ -63,3 +63,8 @@ unsigned int X11Font::textWidth(const std::string &str) {
     logAssert(good()) << "can't use an uninitialized font." << std::endl;
     return XTextWidth(_font, str.c_str(), str.size());
 }
+
+
+int X11Font::height() const {
+    return textAscent() + textDescent();
+}
